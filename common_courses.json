@@ -1,0 +1,12 @@
+{
+  "CS1010": ["Discrete Maths for Computer Science", "LHC-4", "C", "1-6"],
+  "CY1010": ["Environmental Chemistry (Batch 2)", "LHC-5", "Q", "1-4"],
+  "CY1018": ["Environmental Chemistry (Batch 2)", "LHC-5", "Q", "1-4"],
+  "EP1108": ["Modern Physics (Batch 1)", "LHC-6", "A", "3-6"],
+  "ID1063": ["Introduction to Programming Theory", "LHC-5", "AN2", "1-6"],
+  "ID1063 Lab": ["Introduction to Programming Lab", "LHC-5", "spl-2", "1-6"],
+  "LA1760": ["Communication Skills (Batch 2)", "LHC-6", "G", "3-6"],
+  "MA1110": ["Calculus-I (Batch 1)", "LHC-6", "B", "1-2"],
+  "MA1220": ["Calculus-II (Batch 1)", "LHC-6", "B", "3-4"],
+  "AI1000": ["Matrix Theory", "LHC-4", "spl-1", "1-6"]
+}

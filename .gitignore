@@ -1,0 +1,5 @@
+# Ignore environment file
+.env
+
+# Optional: ignore compiled Python files and other junk
+__pycache__/
