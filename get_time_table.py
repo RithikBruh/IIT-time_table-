@@ -10,46 +10,20 @@ with open("slots.json", "r") as file:
 with open("common_courses.json", "r") as file:
     common_courses = json.load(file)
 
+courses_i_took = {}
+
 # Input data
+
 now = datetime.now()
 day = now.strftime("%A")  # Get the current day of the week
-
-#override day if you want to test for a specific day
-# day = "Monday"  # Example override
-
-segment_now_in = get_current_segment()  # 1 means segment 1-2, 3 means segment 3-4 
-# segment_now_in = 3 #override segment
-
-course_codes = [  # get from your portal or auto get
-    "MA1110",
-    "MA1220",
-    "EP1108",
-    "ID1063",
-    "ID1063 Lab"
-    "AI1000",
-    "CS1010",
-    "AI1001",
-    "LA1760",
-]
-
-# course_codes= [
-#   "MA2150",
-#   "MA5060",
-#   "CS3550",
-#   "ID2230",
-#   "EE1206",
-#   "AI2200",
-#   "AI2000",
-#   "CY1010"
-# ]
-
-
-######
+segment_now_in = get_current_segment()  # 1 means segment 1-2, 3 means segment 3-4
 
 # TODO : having exceptions like course cancelled or postponed
 
-#CHANGE
-def isValid_course(cell_values):
+
+def isValid_course(
+    cell_values,
+):
     """
     Check if the segment is valid based on the segment we are in
     """
@@ -60,17 +34,29 @@ def isValid_course(cell_values):
 
 
 def get_time_from_slot(slot):
+    """ Convert slot to time format
+    """
     slot = str(slot)
 
-    if len(slot) <= 3 and len(slot) > 0 :
+    if len(slot) <= 3 and len(slot) > 0:
         # its conventional slot
-        print(slot)
+        # print(slot)
         return slots[slot]
     elif len(slot) == 0:
         return "Not Assigned Yet"
 
-def get_time_table(day = day, course_codes = course_codes):
-    
+
+def get_time_table(day=day, time_data=None):
+
+    if time_data:
+        # If time_data is provided, use it Override the current day (segment)
+        global segment_now_in
+        segment_now_in = get_current_segment(time_data)
+
+    with open("courses.json", "r") as file:
+        data = json.load(file)
+        course_codes = data["course_codes"]  # Get the course codes from the JSON file
+
     url = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTiAdsIP4l6e7XYGzO3aD5n_22sK1ZvTocimU_ikrHRrVklwsVfovNQ3-KXpext75cfCKeYJhTl2r4w/pubhtml"
 
     # Add headers to pretend you're a browser
@@ -81,24 +67,22 @@ def get_time_table(day = day, course_codes = course_codes):
     response = requests.get(url, headers=headers)
     soup = BeautifulSoup(response.text, "html.parser")
 
+    table = soup.find("table", class_="waffle")
 
-
-    table = soup.find("table", class_="waffle")  
-
-    try :
+    try:
         rows = table.find_all("tr")
 
-    except :
+    except:
         print("Cannot access google sheet, using local file")
         with open("sheet.html", "r", encoding="utf-8") as file:
             soup = BeautifulSoup(file, "html.parser")
             table = soup.find("table", class_="waffle")
             rows = table.find_all("tr")
 
-
-
-
     my_courses_this_segment = []
+
+    global courses_i_took
+    courses_i_took = {}
 
     # Getting all my_courses from the table
     for row in rows:
@@ -111,12 +95,11 @@ def get_time_table(day = day, course_codes = course_codes):
             del cell_values[-1]  # last cell is empty so not needed
             course_code = cell_values[3]
 
-            if course_code in course_codes :
-                print(course_code)
+            if course_code in course_codes:
+                courses_i_took[course_code] = cell_values[4]
                 if isValid_course(cell_values):
                     if course_code in common_courses.keys():
                         # checking if the course is common or not if yes then replace the course data
-                        # print(cell_values[3])
                         cell_values = common_courses[course_code]
                     else:
                         # cell_values = [cell_values[i] for i in range(len(cell_values)) if i not in indexs_to_remove]
@@ -124,16 +107,13 @@ def get_time_table(day = day, course_codes = course_codes):
                         q = cell_values[-1]
                         r = cell_values[8][0]
                         cell_values = [p, q, r]
-                        # print(cell_values)
 
                     my_courses_this_segment.append(cell_values)
-            
 
+    my_courses_this_segment = sorted(
+        my_courses_this_segment, key=lambda x: get_time_from_slot(x[2])
+    )  # sort by time
 
-
-    print(my_courses_this_segment)
-    my_courses_this_segment = sorted(my_courses_this_segment, key=lambda x : get_time_from_slot(x[2]))  # sort by time
-    # Printing the courses
     courses = ""
 
     for course in my_courses_this_segment:
@@ -141,25 +121,27 @@ def get_time_table(day = day, course_codes = course_codes):
         # time_data = [[day,time],[day,time]...]
         for days in time_data:
             if days[0] == day:
-                courses += f"\nCourse : {course[0]} \nPlace : {course[1]} \nTime : {days[1]}\n"
+                courses += (
+                    f"\nCourse : {course[0]} \nPlace : {course[1]} \nTime : {days[1]}\n"
+                )
 
+    # Code to cover the special cases
 
-    #Code to cover the special cases 
-
-    if day == "Wednesday" :
+    if day == "Wednesday":
         courses += f"\nCourse : Matrix Theory \nPlace : LHC-4 \nTime : 14:30-17:30\n"
 
-    elif day == "Thursday" :
-        courses += f"\nCourse : C Programming Lab  \nPlace : IDK \nTime : 18:00-before 20:30\n"
+    elif day == "Thursday":
+        courses += (
+            f"\nCourse : C Programming Lab  \nPlace : IDK \nTime : 18:00-before 20:30\n"
+        )
 
     ################################
 
-    if courses :
+    if courses:
         return courses
     else:
         return "No classes found for today."
-    
+
 
 if __name__ == "__main__":
     time_table = get_time_table()
-    # print(time_table)

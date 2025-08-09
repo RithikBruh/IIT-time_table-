@@ -1,9 +1,14 @@
 from datetime import datetime
 
 
-def get_current_segment():
-    now = datetime.now()
-    date = now.strftime("%m-%d")
+def get_current_segment(time_data=None):
+
+    if time_data:
+        #time_data = "dd-mm-yyyy"
+        date = time_data[3:5] + "-" + time_data[0:2]
+    else:
+        now = datetime.now()
+        date = now.strftime("%m-%d")
 
     # Define segment dates
     semgent_data = {
